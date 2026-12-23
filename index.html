@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>二人符 ― 二人だけの記号暗号</title>
+<style>
+  :root{
+    --bg:#141126; --bg2:#1e1840; --card:#fffdf6; --ink:#262038; --paper:#f7f2df;
+    --accent:#c9a227; --accent2:#6c4fd8; --line:#ddd3ae; --muted:#6d6353;
+    --tile:#2a2150; --tileink:#ffe98a; --good:#1e7a46; --warn:#b03a2e;
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{ margin:0; color:var(--ink); font-family:"Hiragino Mincho ProN","Yu Mincho","MS Mincho",serif;
+    background:radial-gradient(1200px 600px at 50% -10%, #352a6e 0%, var(--bg2) 45%, var(--bg) 100%);
+    min-height:100vh; }
+  main{ max-width:560px; margin:0 auto; padding:20px 14px 48px; }
+  header.top{ text-align:center; color:var(--paper); padding:10px 4px 4px; }
+  .glyphs{ font-size:26px; letter-spacing:.35em; color:var(--tileink); text-shadow:0 0 14px rgba(255,233,138,.55);
+    animation:floaty 5s ease-in-out infinite; }
+  @keyframes floaty{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-4px);} }
+  h1{ font-size:30px; letter-spacing:.14em; margin:8px 0 2px; color:#fff; }
+  .ruby{ color:#cfc4ff; font-size:13px; letter-spacing:.3em; }
+  .rule{ background:rgba(255,253,246,.96); border:1px solid var(--line); border-radius:12px;
+    padding:14px 16px; margin:14px 0; line-height:1.9; font-size:16px;
+    box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  .rule b{ color:var(--accent2); }
+  .panel{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px;
+    box-shadow:0 10px 30px rgba(0,0,0,.30); }
+  .panel h2{ font-size:19px; margin:2px 0 10px; letter-spacing:.06em; }
+  .panel h2 .no{ display:inline-block; background:var(--accent2); color:#fff; border-radius:50%;
+    width:1.7em; height:1.7em; line-height:1.7em; text-align:center; font-size:15px; margin-right:.45em; }
+  p.note{ color:var(--muted); font-size:14px; line-height:1.85; margin:8px 0; }
+  label{ display:block; font-size:14px; color:var(--muted); margin:10px 0 4px; }
+  input[type=text], input[type=password], textarea{
+    width:100%; font-family:inherit; font-size:18px; padding:12px; border:1px solid var(--line);
+    border-radius:10px; background:#fff; color:var(--ink); }
+  textarea{ min-height:96px; line-height:1.7; resize:vertical; }
+  input.code{ font-size:24px; letter-spacing:.35em; text-transform:uppercase; text-align:center; }
+  button{ font-family:inherit; font-size:16px; padding:12px 16px; border-radius:10px; min-height:52px;
+    border:1px solid var(--accent2); background:var(--accent2); color:#fff; cursor:pointer; }
+  button.gold{ background:var(--accent); border-color:var(--accent); color:#241d05; font-weight:bold; }
+  button.ghost{ background:transparent; color:var(--accent2); }
+  button.small{ min-height:44px; padding:8px 12px; font-size:14px; }
+  button:disabled{ opacity:.45; cursor:default; }
+  button:active{ transform:scale(.97); }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .row > *{ flex:0 0 auto; }
+  .status{ font-size:15px; line-height:1.8; min-height:1.6em; margin:8px 0; }
+  .status.ok{ color:var(--good); } .status.warn{ color:var(--warn); }
+  .finger{ display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }
+  .ftile{ width:46px; height:46px; border-radius:10px; background:var(--tile); color:var(--tileink);
+    display:flex; align-items:center; justify-content:center; font-size:26px;
+    box-shadow:inset 0 0 0 1px rgba(255,233,138,.35); }
+  .tabs{ display:flex; gap:6px; margin:6px 0 12px; }
+  .tabs button{ flex:1; background:rgba(255,253,246,.14); color:var(--paper); border-color:rgba(255,253,246,.4); font-size:15px; padding:10px 4px; }
+  .tabs button.on{ background:var(--accent); border-color:var(--accent); color:#241d05; font-weight:bold; }
+  .cipherout{ background:var(--tile); border-radius:12px; padding:14px 12px; min-height:92px; margin-top:10px;
+    display:flex; flex-wrap:wrap; gap:5px; align-content:flex-start; }
+  .tile{ width:40px; height:40px; border-radius:8px; background:rgba(255,255,255,.07);
+    box-shadow:inset 0 0 0 1px rgba(255,233,138,.28); color:var(--tileink);
+    display:flex; align-items:center; justify-content:center; font-size:23px;
+    animation:pop .35s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes pop{ from{ transform:scale(.2) rotate(-14deg); opacity:0;} to{ transform:scale(1) rotate(0); opacity:1;} }
+  .brk{ flex-basis:100%; height:2px; }
+  .empty{ color:#bdb2e8; font-size:15px; line-height:1.8; }
+  .plainout{ background:#f3ecd4; border:1px dashed var(--accent); border-radius:12px; padding:14px;
+    font-size:22px; line-height:1.9; min-height:76px; margin-top:10px; word-break:break-all; }
+  .chips{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .chips button{ min-height:42px; font-size:14px; padding:6px 12px; background:#efe9ff; color:var(--accent2); border-color:#cfc0ff; }
+  .kbd{ display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-top:10px; }
+  .kbd button{ background:var(--tile); color:var(--tileink); border-color:#4a3d8f; font-size:22px; min-height:50px; padding:4px 0; }
+  .kbd button:active{ background:var(--accent2); }
+  table.map{ border-collapse:collapse; width:100%; }
+  table.map td{ border-bottom:1px solid #eee3bd; padding:6px 4px; font-size:17px; text-align:center; }
+  table.map td.sym{ font-size:24px; color:var(--accent2); }
+  .hist{ border-top:1px solid var(--line); padding:10px 0; }
+  .hist .meta{ font-size:13px; color:var(--muted); }
+  .hist .syms{ font-size:19px; letter-spacing:.12em; color:var(--accent2); word-break:break-all; line-height:1.7; }
+  .hist .txt{ font-size:19px; line-height:1.8; word-break:break-all; }
+  .banner{ display:none; background:#fff3bf; border:1px solid var(--accent); color:#4d3d00;
+    border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:16px; line-height:1.7; }
+  .banner.show{ display:block; animation:pop .3s both; }
+  .settings{ display:flex; gap:8px; flex-wrap:wrap; }
+  .settings button{ background:rgba(255,253,246,.14); color:var(--paper); border-color:rgba(255,253,246,.4); font-size:14px; min-height:44px; }
+  .settings button.on{ background:var(--paper); color:var(--ink); }
+  body.big{ font-size:19px; } body.big .rule, body.big .status, body.big p.note{ font-size:17px; }
+  body.big .plainout{ font-size:26px; } body.big h1{ font-size:34px; }
+  body.calm *{ animation:none !important; }
+  :focus-visible{ outline:4px solid #ffcf3f; outline-offset:2px; }
+  footer{ color:#a99fd6; font-size:13px; line-height:1.9; text-align:center; padding:6px 10px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="glyphs" aria-hidden="true">◐ △ ♆ ◢ ☾ ⬡</div>
+    <h1>二人符</h1>
+    <div class="ruby">ふたりふ ― 二人だけの記号暗号</div>
+  </header>
+
+  <div class="rule">
+    遊び方は一文です。<b>二人で同じ合言葉を入れると、同じ記号表ができます。</b>
+    片方が日本語を記号だけの文に変えて送り、もう片方だけが同じ合言葉で元の日本語に戻せます。
+    合言葉が違うと、戻しても意味の通じない文になります。
+  </div>
+
+  <div class="banner" id="banner" role="alert"></div>
+
+  <section class="panel" aria-label="合言葉">
+    <h2><span class="no">1</span>合言葉（二人の鍵）</h2>
+    <label for="passInput">合言葉（相手と直接決めた言葉。ここに入れた言葉はネットに送りません）</label>
+    <div class="row" style="margin-top:0;">
+      <input type="password" id="passInput" style="flex:1 1 200px;" autocomplete="off" placeholder="例：あおいとりのよる">
+      <button id="showPassBtn" class="ghost small" type="button">見せる</button>
+    </div>
+    <div class="row">
+      <button id="makeKeyBtn" class="gold" type="button">この合言葉で鍵を作る</button>
+      <button id="randomPassBtn" class="ghost" type="button">合言葉を自動で作る</button>
+    </div>
+    <p class="note">鍵の指紋（下の8つの記号）です。二人のスマホで見比べて、同じ並びなら同じ鍵ができています。指紋だけなら相手に見せても大丈夫です。合言葉そのものは見せないでください。</p>
+    <div class="finger" id="finger" aria-label="鍵の指紋"></div>
+    <p class="status" id="keyStatus" aria-live="polite"></p>
+    <div class="row">
+      <button id="forgetKeyBtn" class="ghost small" type="button">このスマホから鍵を消す</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="二台でつながる">
+    <h2><span class="no">2</span>スマホ2台でつながる</h2>
+    <p class="note">部屋は運び屋です。記号の文だけが通り、合言葉は通りません。つながらなくても、記号の文をコピーしてLINEなどで送れば使えます。</p>
+    <div class="row">
+      <button id="createBtn" type="button">部屋を作る</button>
+    </div>
+    <div class="row">
+      <input class="code" id="roomInput" maxlength="4" placeholder="4文字" aria-label="部屋コード" style="flex:0 0 9em;">
+      <button id="joinBtn" class="ghost" type="button">部屋に入る</button>
+    </div>
+    <p class="status" id="netStatus" aria-live="polite">まだつながっていません。</p>
+  </section>
+
+  <nav class="tabs" aria-label="切り替え">
+    <button id="tabEnc" class="on" type="button">つくる</button>
+    <button id="tabDec" type="button">とく</button>
+    <button id="tabMap" type="button">記号表</button>
+    <button id="tabHist" type="button">届いた文</button>
+  </nav>
+
+  <section class="panel" id="paneEnc" aria-label="暗号をつくる">
+    <h2>記号の文をつくる</h2>
+    <label for="plainInput">日本語（ひらがな・カタカナ・数字・えいごで書いてください。漢字はひらがなに直してください）</label>
+    <textarea id="plainInput" placeholder="例：あした、えきで まってるね"></textarea>
+    <div class="chips" id="chips" aria-label="定型文"></div>
+    <p class="status warn" id="unsupWarn" aria-live="polite"></p>
+    <div class="cipherout" id="cipherOut"><span class="empty">ここに記号だけの文が出ます。</span></div>
+    <div class="row">
+      <button id="copyCipherBtn" class="gold" type="button">記号の文をコピー</button>
+      <button id="sendBtn" type="button">相手に送る（2台接続時）</button>
+      <button id="clearEncBtn" class="ghost" type="button">消す</button>
+    </div>
+    <p class="status" id="encStatus" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="paneDec" aria-label="暗号をとく" style="display:none;">
+    <h2>記号の文をとく</h2>
+    <label for="cipherInput">届いた記号の文（貼り付けるか、下の記号キーボードで押してください）</label>
+    <textarea id="cipherInput" placeholder="記号だけの文をここに貼る"></textarea>
+    <div class="kbd" id="kbd" aria-label="記号キーボード"></div>
+    <div class="row">
+      <button id="kbdBackBtn" class="ghost small" type="button">1つ消す</button>
+      <button id="kbdSpaceBtn" class="ghost small" type="button">あき（空白の記号）</button>
+      <button id="clearDecBtn" class="ghost small" type="button">全部消す</button>
+    </div>
+    <div class="plainout" id="plainOut">ここに元の日本語が出ます。</div>
+    <div class="row">
+      <button id="speakBtn" class="gold" type="button">読み上げる</button>
+      <button id="copyPlainBtn" type="button">日本語をコピー</button>
+    </div>
+    <p class="status" id="decStatus" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="paneMap" aria-label="記号表" style="display:none;">
+    <h2>記号表（今の鍵）</h2>
+    <p class="note">この表が二人の秘密です。スクリーンショットで他の人に送らないでください。隠すボタンで閉じられます。</p>
+    <div class="row" style="margin-top:0;">
+      <button id="toggleMapBtn" class="ghost small" type="button">表を隠す</button>
+    </div>
+    <div id="mapWrap"></div>
+  </section>
+
+  <section class="panel" id="paneHist" aria-label="届いた文と送った文" style="display:none;">
+    <h2>届いた文・送った文</h2>
+    <div id="histList"><p class="note">まだありません。相手から届くと、ここに記号の文と、とけた日本語が並びます。</p></div>
+  </section>
+
+  <div class="settings" aria-label="表示と音">
+    <button id="bigBtn" type="button">文字を大きく</button>
+    <button id="soundBtn" class="on" type="button">効果音：入</button>
+    <button id="calmBtn" type="button">動きを減らす</button>
+    <button id="inviteBtn" type="button">相手への誘い文をコピー</button>
+  </div>
+
+  <footer>
+    合言葉は、このスマホの中だけで鍵に変わります。サーバーにも相手にも送りません。<br>
+    本気の秘密（パスワードや個人情報）には使わないでください。これは二人だけの言葉遊びの暗号です。
+  </footer>
+</main>
+
+<script id="core">
+"use strict";
+/* 二人符の核：合言葉 -> 記号表、つくる、とく。DOMなし。 */
+var FutariCore = (function(){
+  var PLAIN = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん" +
+              "ぁぃぅぇぉっゃゅょゎ" +
+              "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ" +
+              "、。！？ー・ " +
+              "0123456789" +
+              "abcdefghijklmnopqrstuvwxyz";
+  var SYMBOLS = ["◐","◑","◒","◓","◔","◕","◖","◗","◘","◙","◚","◛","◜","◝","◞","◟","◠","◡","◢","◣","◤","◥","◧","◨","◩","◪","◫","◬","◭","◮","◯","◰","◱","◲","◳","◴","◵","◶","◷","◸","◹","◺","◻","◼","◽","◾","△","▽","▲","▼","◀","▶","◁","▷","◂","▸","◃","▹","◄","►","◆","◇","◈","⬖","⬗","⬘","⬙","⬚","⬛","⬜","⬝","⬞","⬟","⬠","⬡","⬢","⬣","⬤","⬥","⬦","⬧","⬨","⬩","⬪","⬫","⬬","⬭","⬮","⬯","♠","♣","♥","♦","♤","♧","♡","♢","♚","♛","♜","♝","♞","♟","♖","♗","♘","♙","♔","♕","☀","☁","☂","☃","☄","★","☆","☇","☈","☉","☊","☋","☌","☍","☔","☖","☗","☘","☚","☛","☜","☝","☞","☟","☢","☣","☤","☥","☦","☧","☨","☩","☪","☫","☬","☮","☯","☼","☽","☾","☿","♀","♂","♃","♄","♅","♆","♇","♈","♉","♊","♋","♌","♍","♎","♏","♐","♑","♒","♓","⚀","⚁","⚂","⚃","⚄","⚅","⚆","⚇","⚈","⚉","⚐","⚑","⚒","⚔","⚕","⚖","⚗","⚙","⚚","⚛","⚜","⚠","⚡","⚢","⚣","⚤","⚥","⚦","⚧","⚨","⚩","⚪","⚫","⚬","⚭","⚮","⚯"];
+  function hashSeed(str){
+    var h1 = 0x811c9dc5, h2 = 5381;
+    for(var i = 0; i < str.length; i++){
+      var c = str.charCodeAt(i);
+      h1 ^= c; h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 = ((Math.imul(h2, 33) >>> 0) ^ c) >>> 0;
+    }
+    return ((h1 << 1) ^ h2 ^ 0x9e3779b9) >>> 0;
+  }
+  function mulberry32(seed){
+    var a = seed >>> 0;
+    return function(){
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function buildTable(passphrase){
+    var rand = mulberry32(hashSeed("futari-fu/v1:" + String(passphrase || "")));
+    var pool = SYMBOLS.slice();
+    for(var i = pool.length - 1; i > 0; i--){
+      var j = Math.floor(rand() * (i + 1));
+      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    var enc = {}, dec = {}, chars = Array.from(PLAIN);
+    for(var k = 0; k < chars.length; k++){ enc[chars[k]] = pool[k]; dec[pool[k]] = chars[k]; }
+    var finger = chars.slice(0, 8).map(function(ch){ return enc[ch]; }).join("");
+    return { enc: enc, dec: dec, fingerprint: finger, spaceSymbol: enc[" "] };
+  }
+  function normalize(text){
+    var out = "";
+    var s = String(text || "");
+    for(var i = 0; i < s.length; i++){
+      var ch = s[i], code = s.charCodeAt(i);
+      if(ch === "\n" || ch === "\r"){ out += "\n"; continue; }
+      if(code >= 0xFF01 && code <= 0xFF5E){ ch = String.fromCharCode(code - 0xFEE0); code = ch.charCodeAt(0); }
+      if(ch === "　") { out += " "; continue; }
+      if(code >= 0x30A1 && code <= 0x30F6 && ch !== "ー" && ch !== "・"){
+        ch = String.fromCharCode(code - 0x60);
+      }
+      if(ch >= "A" && ch <= "Z") ch = ch.toLowerCase();
+      if(ch === ",") ch = "、";
+      if(ch === ".") ch = "。";
+      if(ch === "!") ch = "！";
+      if(ch === "?") ch = "？";
+      out += ch;
+    }
+    return out;
+  }
+  function encode(text, table){
+    var norm = normalize(text), out = [], unsupported = [];
+    Array.from(norm).forEach(function(ch){
+      if(ch === "\n"){ out.push("\n"); return; }
+      if(Object.prototype.hasOwnProperty.call(table.enc, ch)){ out.push(table.enc[ch]); }
+      else if(unsupported.indexOf(ch) < 0){ unsupported.push(ch); }
+    });
+    return { text: out.join(""), unsupported: unsupported };
+  }
+  function decode(text, table){
+    var out = [], unknown = [];
+    Array.from(String(text || "")).forEach(function(ch){
+      if(ch === "\n"){ out.push("\n"); return; }
+      if(ch === " " || ch === "　" || ch === "\t" || ch === "\r"){ return; }
+      if(Object.prototype.hasOwnProperty.call(table.dec, ch)){ out.push(table.dec[ch]); }
+      else if(unknown.indexOf(ch) < 0){ unknown.push(ch); }
+    });
+    return { text: out.join(""), unknown: unknown };
+  }
+  var WORDS = ["あおいとり","つきあかり","しろいくも","よるのうみ","ほしのふね","かぜのうた","あめのあと","ゆきのまち","はなのたね","ねこのあしあと","たいようのこ","もりのひかり"];
+  function randomPassphrase(rand){
+    var r = rand || Math.random;
+    var a = WORDS[Math.floor(r() * WORDS.length)];
+    var b = WORDS[Math.floor(r() * WORDS.length)];
+    var n = 10 + Math.floor(r() * 89);
+    return a + "と" + b + n;
+  }
+  return { PLAIN: PLAIN, SYMBOLS: SYMBOLS, hashSeed: hashSeed, buildTable: buildTable,
+           normalize: normalize, encode: encode, decode: decode, randomPassphrase: randomPassphrase };
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var C = FutariCore;
+var PRACTICE = "れんしゅうのあいことば";
+var passphrase = PRACTICE, isPractice = true, table = C.buildTable(passphrase);
+var currentCipher = "", currentPlain = "";
+var historyItems = [];
+var soundOn = true, audioCtx = null;
+var clients = [], seenIds = {}, roomCode = "", isHost = false, connected = false, joinTimer = null;
+var myPid = Math.random().toString(36).slice(2) + "p";
+
+/* ---------- 音 ---------- */
+function tone(freq, dur, delay, type){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var t = audioCtx.currentTime + (delay || 0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.12));
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + (dur || 0.12) + 0.05);
+  }catch(e){}
+}
+function popSound(n){ tone(420 + Math.min(n, 24) * 22, 0.09, 0, "triangle"); }
+function chime(){ tone(660, 0.14, 0, "sine"); tone(880, 0.18, 0.12, "sine"); tone(1320, 0.22, 0.24, "sine"); }
+
+/* ---------- 鍵 ---------- */
+function renderFinger(){
+  var wrap = $("finger"); wrap.innerHTML = "";
+  Array.from(table.fingerprint).forEach(function(sym){
+    var d = document.createElement("div"); d.className = "ftile"; d.textContent = sym; wrap.appendChild(d);
+  });
+}
+function applyKey(pass, practice, announce){
+  passphrase = pass; isPractice = !!practice;
+  table = C.buildTable(passphrase);
+  renderFinger(); renderMap(); renderKbd(); updateEncode(); updateDecode();
+  var st = $("keyStatus");
+  st.className = "status ok";
+  st.textContent = practice
+    ? "いまは練習の鍵です。すぐ試せます。本番は、二人で決めた合言葉に変えてください。"
+    : "鍵ができました。相手のスマホの指紋と見比べてください。同じ8つなら、二人だけの文が行き来できます。";
+  if(announce) tone(740, 0.12, 0, "triangle");
+}
+function saveKey(){
+  try{ localStorage.setItem("futari-fu-pass", passphrase); }catch(e){}
+}
+$("makeKeyBtn").addEventListener("click", function(){
+  var v = $("passInput").value.trim();
+  if(!v){ $("keyStatus").className = "status warn"; $("keyStatus").textContent = "合言葉が空です。短くてもよいので、二人だけの言葉を入れてください。"; return; }
+  applyKey(v, false, true); saveKey();
+});
+$("randomPassBtn").addEventListener("click", function(){
+  var v = C.randomPassphrase(Math.random);
+  $("passInput").value = v; $("passInput").type = "text";
+  $("showPassBtn").textContent = "隠す";
+  applyKey(v, false, true); saveKey();
+  $("keyStatus").textContent = "合言葉を作りました：" + v + " 。この言葉を、会ったときか電話で相手にだけ伝えてください。鍵も作ってあります。";
+});
+$("showPassBtn").addEventListener("click", function(){
+  var inp = $("passInput");
+  if(inp.type === "password"){ inp.type = "text"; this.textContent = "隠す"; }
+  else { inp.type = "password"; this.textContent = "見せる"; }
+});
+$("forgetKeyBtn").addEventListener("click", function(){
+  try{ localStorage.removeItem("futari-fu-pass"); }catch(e){}
+  $("passInput").value = "";
+  applyKey(PRACTICE, true, false);
+  $("keyStatus").textContent = "鍵を消しました。練習の鍵に戻っています。";
+});
+
+/* ---------- タブ ---------- */
+var panes = { tabEnc: "paneEnc", tabDec: "paneDec", tabMap: "paneMap", tabHist: "paneHist" };
+function showTab(tabId){
+  Object.keys(panes).forEach(function(k){
+    $(k).className = (k === tabId) ? "on" : "";
+    $(panes[k]).style.display = (k === tabId) ? "block" : "none";
+  });
+}
+Object.keys(panes).forEach(function(k){ $(k).addEventListener("click", function(){ showTab(k); tone(520, 0.06, 0, "triangle"); }); });
+
+/* ---------- つくる ---------- */
+var PRESETS = ["あいたい","ありがとう","おつかれさま","げんき？","あした あえる？","だいすき","おやすみ","がんばって","ひみつの さくせん かいぎ","ゆっくり やすんでね"];
+PRESETS.forEach(function(p){
+  var b = document.createElement("button"); b.type = "button"; b.textContent = p;
+  b.addEventListener("click", function(){ $("plainInput").value = p; updateEncode(); $("plainInput").focus(); });
+  $("chips").appendChild(b);
+});
+function updateEncode(){
+  var r = C.encode($("plainInput").value, table);
+  currentCipher = r.text;
+  var out = $("cipherOut"); out.innerHTML = "";
+  if(!currentCipher){
+    out.innerHTML = '<span class="empty">ここに記号だけの文が出ます。</span>';
+  } else {
+    Array.from(currentCipher).forEach(function(sym, i){
+      if(sym === "\n"){ var br = document.createElement("span"); br.className = "brk"; out.appendChild(br); return; }
+      var t = document.createElement("span"); t.className = "tile"; t.textContent = sym;
+      t.style.animationDelay = Math.min(i * 28, 840) + "ms";
+      out.appendChild(t);
+    });
+    popSound(Array.from(currentCipher).length);
+  }
+  $("unsupWarn").textContent = r.unsupported.length
+    ? "この文字は記号にできませんでした：" + r.unsupported.join(" ") + " （漢字はひらがなに直してください）"
+    : "";
+  $("encStatus").textContent = currentCipher ? ("記号 " + Array.from(currentCipher.replace(/\n/g, "")).length + " 個の文ができました。") : "";
+}
+$("plainInput").addEventListener("input", updateEncode);
+$("clearEncBtn").addEventListener("click", function(){ $("plainInput").value = ""; updateEncode(); });
+function copyText(text, doneMsg, statusEl){
+  function ok(){ if(statusEl) statusEl.textContent = doneMsg; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(ok, function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+    ta.select(); try{ document.execCommand("copy"); ok(); }catch(e){ if(statusEl) statusEl.textContent = "コピーできませんでした。記号の文を長押しで選んでください。"; }
+    document.body.removeChild(ta);
+  }
+}
+$("copyCipherBtn").addEventListener("click", function(){
+  if(!currentCipher){ $("encStatus").textContent = "まだ記号の文がありません。日本語を書いてください。"; return; }
+  copyText(currentCipher, "記号の文をコピーしました。LINEなどで相手に貼って送れます。", $("encStatus"));
+});
+
+/* ---------- とく ---------- */
+function renderKbd(){
+  var kbd = $("kbd"); kbd.innerHTML = "";
+  Array.from(C.PLAIN).forEach(function(ch){
+    if(ch === " ") return;
+    var sym = table.enc[ch];
+    var b = document.createElement("button"); b.type = "button"; b.textContent = sym;
+    b.setAttribute("aria-label", "記号 " + sym + " を入れる");
+    b.addEventListener("click", function(){
+      $("cipherInput").value += sym; updateDecode(); tone(560, 0.06, 0, "triangle");
+    });
+    kbd.appendChild(b);
+  });
+}
+function updateDecode(){
+  var r = C.decode($("cipherInput").value, table);
+  currentPlain = r.text;
+  $("plainOut").textContent = currentPlain ? currentPlain : "ここに元の日本語が出ます。";
+  $("decStatus").className = "status" + (r.unknown.length ? " warn" : "");
+  $("decStatus").textContent = r.unknown.length
+    ? "今の鍵にない記号がありました：" + r.unknown.join(" ") + " 。合言葉が相手と合っていないと、文は意味になりません。"
+    : (currentPlain ? "とけました。" : "");
+}
+$("cipherInput").addEventListener("input", updateDecode);
+$("kbdBackBtn").addEventListener("click", function(){
+  var arr = Array.from($("cipherInput").value); arr.pop();
+  $("cipherInput").value = arr.join(""); updateDecode();
+});
+$("kbdSpaceBtn").addEventListener("click", function(){ $("cipherInput").value += table.spaceSymbol; updateDecode(); });
+$("clearDecBtn").addEventListener("click", function(){ $("cipherInput").value = ""; updateDecode(); });
+$("copyPlainBtn").addEventListener("click", function(){
+  if(!currentPlain){ $("decStatus").textContent = "まだ日本語が出ていません。"; return; }
+  copyText(currentPlain, "日本語をコピーしました。", $("decStatus"));
+});
+$("speakBtn").addEventListener("click", function(){
+  if(!currentPlain){ $("decStatus").textContent = "読み上げる文がまだありません。"; return; }
+  try{
+    var u = new SpeechSynthesisUtterance(currentPlain);
+    u.lang = "ja-JP"; u.rate = 0.92;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){ $("decStatus").textContent = "このスマホでは読み上げが使えませんでした。"; }
+});
+
+/* ---------- 記号表 ---------- */
+var mapShown = true;
+function renderMap(){
+  var wrap = $("mapWrap"); wrap.innerHTML = "";
+  if(!mapShown){ wrap.innerHTML = '<p class="note">表は隠れています。</p>'; return; }
+  var tbl = document.createElement("table"); tbl.className = "map";
+  var chars = Array.from(C.PLAIN);
+  for(var i = 0; i < chars.length; i += 4){
+    var tr = document.createElement("tr");
+    for(var j = i; j < Math.min(i + 4, chars.length); j++){
+      var td1 = document.createElement("td"); td1.textContent = (chars[j] === " ") ? "あき" : chars[j];
+      var td2 = document.createElement("td"); td2.className = "sym"; td2.textContent = table.enc[chars[j]];
+      tr.appendChild(td1); tr.appendChild(td2);
+    }
+    tbl.appendChild(tr);
+  }
+  wrap.appendChild(tbl);
+}
+$("toggleMapBtn").addEventListener("click", function(){
+  mapShown = !mapShown;
+  this.textContent = mapShown ? "表を隠す" : "表を見せる";
+  renderMap();
+});
+
+/* ---------- 履歴 ---------- */
+function addHistory(dir, cipher){
+  var dec = C.decode(cipher, table);
+  historyItems.unshift({ dir: dir, cipher: cipher, plain: dec.text, time: new Date() });
+  renderHistory();
+}
+function renderHistory(){
+  var el = $("histList");
+  if(!historyItems.length){
+    el.innerHTML = '<p class="note">まだありません。相手から届くと、ここに記号の文と、とけた日本語が並びます。</p>';
+    return;
+  }
+  el.innerHTML = "";
+  historyItems.forEach(function(it){
+    var d = document.createElement("div"); d.className = "hist";
+    var hh = ("0" + it.time.getHours()).slice(-2), mm = ("0" + it.time.getMinutes()).slice(-2);
+    d.innerHTML = "";
+    var meta = document.createElement("div"); meta.className = "meta";
+    meta.textContent = (it.dir === "in" ? "届いた文" : "送った文") + " ・ " + hh + ":" + mm;
+    var syms = document.createElement("div"); syms.className = "syms"; syms.textContent = it.cipher;
+    var txt = document.createElement("div"); txt.className = "txt"; txt.textContent = it.plain || "（今の鍵では意味になりませんでした）";
+    d.appendChild(meta); d.appendChild(syms); d.appendChild(txt);
+    el.appendChild(d);
+  });
+}
+
+/* ---------- 遠隔（MQTT） ---------- */
+function topic(){ return "shimazu/futari-fu/v1/" + roomCode; }
+function sendMsg(obj){
+  obj.id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  obj.from = myPid;
+  var payload = JSON.stringify(obj);
+  clients.forEach(function(c){ try{ c.publish(topic(), payload); }catch(e){} });
+}
+function connectNet(onReady){
+  if(typeof mqtt === "undefined"){
+    $("netStatus").className = "status warn";
+    $("netStatus").textContent = "接続の部品が読み込めませんでした。ネットにつないで開き直してください。記号の文のコピーは使えます。";
+    return;
+  }
+  var urls = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt",
+              "wss://mqtt.eclipseprojects.io:443/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
+  var ready = false;
+  urls.forEach(function(url){
+    try{
+      var c = mqtt.connect(url, { clientId: "futari-" + Math.random().toString(36).slice(2, 10), reconnectPeriod: 3000 });
+      c.on("connect", function(){ c.subscribe(topic()); if(!ready){ ready = true; onReady(); } });
+      c.on("message", function(t, payload){ onNetMessage(payload.toString()); });
+      c.on("error", function(){});
+      clients.push(c);
+    }catch(e){}
+  });
+}
+function setConnected(text){
+  connected = true;
+  $("netStatus").className = "status ok";
+  $("netStatus").textContent = text;
+}
+function onNetMessage(text){
+  var msg; try{ msg = JSON.parse(text); }catch(e){ return; }
+  if(!msg || !msg.id || msg.from === myPid || seenIds[msg.id]) return; seenIds[msg.id] = 1;
+  if(msg.k === "join" && isHost){
+    sendMsg({ k: "ready" });
+    setConnected("部屋 " + roomCode + " で相手とつながりました。合言葉の指紋が同じか、口頭で確かめてください。");
+  } else if(msg.k === "ready" && !isHost){
+    if(joinTimer) clearInterval(joinTimer);
+    setConnected("部屋 " + roomCode + " で相手とつながりました。合言葉の指紋が同じか、口頭で確かめてください。");
+  } else if(msg.k === "msg" && typeof msg.body === "string"){
+    addHistory("in", msg.body);
+    $("cipherInput").value = msg.body; updateDecode();
+    chime();
+    var b = $("banner");
+    b.textContent = "相手から記号の文が届きました。「届いた文」か「とく」で読めます。";
+    b.className = "banner show";
+    setTimeout(function(){ b.className = "banner"; }, 8000);
+  }
+}
+function makeRoomCode(){
+  var s = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", out = "";
+  for(var i = 0; i < 4; i++) out += s[Math.floor(Math.random() * s.length)];
+  return out;
+}
+$("createBtn").addEventListener("click", function(){
+  roomCode = makeRoomCode(); isHost = true; connected = false;
+  $("netStatus").textContent = "部屋 " + roomCode + " を作りました。相手にこの4文字を伝えてください。相手が入るとつながります。";
+  connectNet(function(){ $("netStatus").textContent = "部屋 " + roomCode + " で待っています。相手が入るとつながります。"; });
+});
+$("joinBtn").addEventListener("click", function(){
+  var code = $("roomInput").value.trim().toUpperCase();
+  if(code.length !== 4){ $("netStatus").className = "status warn"; $("netStatus").textContent = "4文字の部屋コードを入れてください。"; return; }
+  roomCode = code; isHost = false; connected = false;
+  $("netStatus").textContent = "部屋 " + roomCode + " に接続しています…";
+  connectNet(function(){
+    sendMsg({ k: "join" });
+    $("netStatus").textContent = "入室を送りました。つながるまでお待ちください。";
+    if(joinTimer) clearInterval(joinTimer);
+    joinTimer = setInterval(function(){ if(!connected) sendMsg({ k: "join" }); else clearInterval(joinTimer); }, 2500);
+  });
+});
+$("sendBtn").addEventListener("click", function(){
+  if(!currentCipher){ $("encStatus").textContent = "まだ記号の文がありません。日本語を書いてください。"; return; }
+  if(!connected){
+    $("encStatus").className = "status warn";
+    $("encStatus").textContent = "まだ相手とつながっていません。上の「2」で部屋を作るか入ってください。つながらなくても「コピー」で送れます。";
+    return;
+  }
+  sendMsg({ k: "msg", body: currentCipher });
+  addHistory("out", currentCipher);
+  $("encStatus").className = "status ok";
+  $("encStatus").textContent = "相手に送りました。相手の鍵が同じなら、相手にだけ読めます。";
+  tone(980, 0.12, 0, "sine"); tone(1240, 0.16, 0.1, "sine");
+});
+
+/* ---------- 設定と誘い文 ---------- */
+$("bigBtn").addEventListener("click", function(){
+  document.body.classList.toggle("big");
+  this.classList.toggle("on", document.body.classList.contains("big"));
+});
+$("soundBtn").addEventListener("click", function(){
+  soundOn = !soundOn;
+  this.textContent = soundOn ? "効果音：入" : "効果音：切";
+  this.classList.toggle("on", soundOn);
+  if(soundOn) tone(740, 0.1, 0, "triangle");
+});
+$("calmBtn").addEventListener("click", function(){
+  document.body.classList.toggle("calm");
+  this.classList.toggle("on", document.body.classList.contains("calm"));
+});
+$("inviteBtn").addEventListener("click", function(){
+  var url = location.href;
+  var text = "二人だけの記号暗号「二人符」で遊びませんか。\n" +
+    "やり方：二人で同じ合言葉を決めて入れるだけ。日本語が記号だけの文になって、同じ合言葉の相手にだけ読めます。\n" +
+    "開く：" + url + "\n" +
+    "合言葉は、この誘いとは別の方法（会ったとき・電話）で決めてください。";
+  copyText(text, "誘い文をコピーしました。相手に送ってください（合言葉は入れていません）。", $("keyStatus"));
+});
+
+/* ---------- 起動 ---------- */
+(function init(){
+  var saved = null;
+  try{ saved = localStorage.getItem("futari-fu-pass"); }catch(e){}
+  if(saved){ $("passInput").value = saved; applyKey(saved, false, false); }
+  else applyKey(PRACTICE, true, false);
+  updateEncode(); updateDecode();
+})();
+</script>
+</body>
+</html>
